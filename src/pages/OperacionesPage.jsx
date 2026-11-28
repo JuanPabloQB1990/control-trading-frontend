@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 
@@ -9,6 +9,7 @@ const defaultForm = {
   liquidez: 'imbalance',
   liquidezEnSesion: true,
   liquidaUltimaVela2h: false,
+  velaEnvolvente: false,
   timeframeLiquidez: '',
   quiebreTendenciaEntrada: true,
   timeframeImbalanceEntrada: '',
@@ -61,6 +62,7 @@ const defaultFilters = {
   liquidez: '',
   liquidezEnSesion: '',
   liquidaUltimaVela2h: '',
+  velaEnvolvente: '',
   timeframeLiquidez: '',
   quiebreTendenciaEntrada: '',
   timeframeImbalanceEntrada: '',
@@ -98,6 +100,15 @@ function OperacionesPage() {
   const [error, setError] = useState('');
   const [imageFile, setImageFile] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const operationsScrollRef = useRef(null);
+
+  const saveOperationsScroll = () => {
+    const scrollElement = operationsScrollRef.current;
+    if (!scrollElement) return;
+
+    sessionStorage.setItem('operationsScrollTop', String(scrollElement.scrollTop));
+    sessionStorage.setItem('operationsScrollLeft', String(scrollElement.scrollLeft));
+  };
 
   const fetchData = async () => {
     try {
@@ -176,6 +187,8 @@ function OperacionesPage() {
     setError('');
 
     try {
+      if (editingId) saveOperationsScroll();
+
       let imageUrl = form.imagenUrl;
       let imagePublicId = form.imagenPublicId;
       if (imageFile) {
@@ -192,7 +205,7 @@ function OperacionesPage() {
         }
       }
 
-      const payload = { ...form, imagenUrl: imageUrl, imagenPublicId: imagePublicId, operacionTomada: Boolean(form.operacionTomada), liquidaUltimaVela2h: Boolean(form.liquidaUltimaVela2h), alcanzaTarget: form.alcanzaTarget === '' ? null : form.alcanzaTarget === 'true', pipsStopLoss: Number(form.pipsStopLoss), pipsProfit: Number(form.pipsProfit), riesgoPorcentaje: Number(form.riesgoPorcentaje), profitPorcentaje: Number(form.profitPorcentaje), pipsReliquidacion: Number(form.pipsReliquidacion), ajusteStopLossPips: Number(form.ajusteStopLossPips), pipsObjetivo: Number(form.pipsObjetivo), porcentajeObjetivo: Number(form.porcentajeObjetivo) };
+      const payload = { ...form, imagenUrl: imageUrl, imagenPublicId: imagePublicId, operacionTomada: Boolean(form.operacionTomada), liquidaUltimaVela2h: Boolean(form.liquidaUltimaVela2h), velaEnvolvente: Boolean(form.velaEnvolvente), alcanzaTarget: form.alcanzaTarget === '' ? null : form.alcanzaTarget === 'true', pipsStopLoss: Number(form.pipsStopLoss), pipsProfit: Number(form.pipsProfit), riesgoPorcentaje: Number(form.riesgoPorcentaje), profitPorcentaje: Number(form.profitPorcentaje), pipsReliquidacion: Number(form.pipsReliquidacion), ajusteStopLossPips: Number(form.ajusteStopLossPips), pipsObjetivo: Number(form.pipsObjetivo), porcentajeObjetivo: Number(form.porcentajeObjetivo) };
       if (editingId) {
         await api.put(`/operaciones/${editingId}`, payload);
       } else {
@@ -223,6 +236,7 @@ function OperacionesPage() {
   };
 
   const handleEdit = (op) => {
+    saveOperationsScroll();
     setEditingId(op._id);
     setShowForm(true);
     const toBogotaInput = (dateStr) => {
@@ -238,6 +252,7 @@ function OperacionesPage() {
       liquidez: op.liquidez || 'imbalance',
       liquidezEnSesion: Boolean(op.liquidezEnSesion),
       liquidaUltimaVela2h: Boolean(op.liquidaUltimaVela2h),
+      velaEnvolvente: Boolean(op.velaEnvolvente),
       timeframeLiquidez: op.timeframeLiquidez?._id || op.timeframeLiquidez || '',
       quiebreTendenciaEntrada: Boolean(op.quiebreTendenciaEntrada),
       timeframeImbalanceEntrada: op.timeframeImbalanceEntrada?._id || op.timeframeImbalanceEntrada || '',
@@ -271,6 +286,11 @@ function OperacionesPage() {
     }
   };
 
+  const openOperationDetail = (op) => {
+    saveOperationsScroll();
+    navigate(`/operaciones/${op._id}${window.location.search}`);
+  };
+
   const filteredOperaciones = [...operaciones]
     .filter((op) => {
       const fechaOp = new Date(op.fechaHora);
@@ -289,6 +309,7 @@ function OperacionesPage() {
       if (filters.liquidez && op.liquidez !== filters.liquidez) return false;
       if (filters.liquidezEnSesion !== '' && String(op.liquidezEnSesion) !== filters.liquidezEnSesion) return false;
       if (filters.liquidaUltimaVela2h !== '' && String(op.liquidaUltimaVela2h) !== filters.liquidaUltimaVela2h) return false;
+      if (filters.velaEnvolvente !== '' && String(op.velaEnvolvente) !== filters.velaEnvolvente) return false;
       if (filters.timeframeLiquidez && String(op.timeframeLiquidez?._id || op.timeframeLiquidez) !== String(filters.timeframeLiquidez)) return false;
       if (filters.quiebreTendenciaEntrada !== '' && String(op.quiebreTendenciaEntrada) !== filters.quiebreTendenciaEntrada) return false;
       if (filters.timeframeImbalanceEntrada && String(op.timeframeImbalanceEntrada?._id || op.timeframeImbalanceEntrada) !== String(filters.timeframeImbalanceEntrada)) return false;
@@ -353,6 +374,21 @@ function OperacionesPage() {
     ? (dashboardStats.objetivosAlcanzados / dashboardStats.totalOperaciones) * 100
     : 0;
 
+  useEffect(() => {
+    if (loading) return;
+
+    const scrollElement = operationsScrollRef.current;
+    if (!scrollElement) return;
+
+    const savedTop = Number(sessionStorage.getItem('operationsScrollTop') || 0);
+    const savedLeft = Number(sessionStorage.getItem('operationsScrollLeft') || 0);
+
+    requestAnimationFrame(() => {
+      scrollElement.scrollTop = savedTop;
+      scrollElement.scrollLeft = savedLeft;
+    });
+  }, [loading]);
+
   return (
     <div>
       {(showForm || editingId) && (
@@ -371,6 +407,7 @@ function OperacionesPage() {
                 <label>Liquidez<select name="liquidez" value={form.liquidez} onChange={handleChange}><option value="imbalance">Imbalance</option><option value="minimo">Mínimo</option><option value="maximo">Máximo</option></select></label>
                 <label>Liquidez en sesión<input name="liquidezEnSesion" type="checkbox" checked={form.liquidezEnSesion} onChange={handleChange} /></label>
                 <label>Liquida última vela 2h<input name="liquidaUltimaVela2h" type="checkbox" checked={form.liquidaUltimaVela2h} onChange={handleChange} /></label>
+                <label>Vela envolvente<input name="velaEnvolvente" type="checkbox" checked={form.velaEnvolvente} onChange={handleChange} /></label>
                 <label>Timeframe liquidez<select name="timeframeLiquidez" value={form.timeframeLiquidez} onChange={handleChange} required><option value="">Selecciona</option>{timeframes.map((t) => <option key={t._id} value={t._id}>{t.nombre}</option>)}</select></label>
                 <div className="filter-dual-group">
                   <label>Quiebre tendencia entrada<input name="quiebreTendenciaEntrada" type="checkbox" checked={form.quiebreTendenciaEntrada} onChange={handleChange} /></label>
@@ -464,6 +501,7 @@ function OperacionesPage() {
             <label>Liquidez<select name="liquidez" value={filters.liquidez} onChange={handleFilterChange}><option value="">Todas</option><option value="imbalance">Imbalance</option><option value="minimo">Mínimo</option><option value="maximo">Máximo</option></select></label>
             <label>Liquidez en sesión<select name="liquidezEnSesion" value={filters.liquidezEnSesion} onChange={handleFilterChange}><option value="">Todas</option><option value="true">Sí</option><option value="false">No</option></select></label>
             <label>Liquida última vela 2h<select name="liquidaUltimaVela2h" value={filters.liquidaUltimaVela2h} onChange={handleFilterChange}><option value="">Todos</option><option value="true">Sí</option><option value="false">No</option></select></label>
+            <label>¿Vela envolvente?<select name="velaEnvolvente" value={filters.velaEnvolvente} onChange={handleFilterChange}><option value="">Todos</option><option value="true">Sí</option><option value="false">No</option></select></label>
             <label>Timeframe liquidez<select name="timeframeLiquidez" value={filters.timeframeLiquidez} onChange={handleFilterChange}><option value="">Todos</option>{timeframes.map((t) => <option key={t._id} value={t._id}>{t.nombre}</option>)}</select></label>
             <label>Quiebre tendencia entrada<select name="quiebreTendenciaEntrada" value={filters.quiebreTendenciaEntrada} onChange={handleFilterChange}><option value="">Todos</option><option value="true">Sí</option><option value="false">No</option></select></label>
             <label>TF imbalance entrada<select name="timeframeImbalanceEntrada" value={filters.timeframeImbalanceEntrada} onChange={handleFilterChange}><option value="">Todos</option>{timeframes.map((t) => <option key={t._id} value={t._id}>{t.nombre}</option>)}</select></label>
@@ -481,7 +519,7 @@ function OperacionesPage() {
           {loading ? (
             <p>Cargando...</p>
           ) : (
-            <div className="operations-scroll">
+            <div className="operations-scroll" ref={operationsScrollRef}>
               <table className="table">
                 <thead>
                   <tr>
@@ -489,6 +527,7 @@ function OperacionesPage() {
                     <th>Par</th>
                     <th>Sesión</th>
                     <th>Liquidez</th>
+                    <th>Vela envolvente</th>
                     <th>Timeframe liquidez</th>
                     <th>Pips stop loss</th>
                     <th>Pips profit</th>
@@ -517,6 +556,8 @@ function OperacionesPage() {
                       <td>{op.sesion?.nombre || '—'}</td>
 
                       <td>{formatLiquidez(op.liquidez)}</td>
+
+                      <td>{op.velaEnvolvente === true ? 'Sí' : 'No'}</td>
 
                       <td>{op.timeframeLiquidez?.nombre || '—'}</td>
 
@@ -554,7 +595,7 @@ function OperacionesPage() {
 
                       <td className="actions-cell">
                         <div className="row">
-                          <button onClick={() => navigate(`/operaciones/${op._id}${window.location.search}`)}>
+                          <button onClick={() => openOperationDetail(op)}>
                             Ver
                           </button>
 

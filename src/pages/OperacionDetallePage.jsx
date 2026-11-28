@@ -35,6 +35,7 @@ function OperacionDetallePage() {
         {renderField('Liquidez', operacion.liquidez)}
         {renderField('Liquidez en sesión', operacion.liquidezEnSesion)}
         {renderField('Liquida última vela 2h', operacion.liquidaUltimaVela2h)}
+        {renderField('Vela envolvente', operacion.velaEnvolvente)}
         {renderField('Timeframe liquidez', operacion.timeframeLiquidez?.nombre)}
         {renderField('Quiebre tendencia entrada', operacion.quiebreTendenciaEntrada)}
         {renderField('Timeframe imbalance entrada', operacion.timeframeImbalanceEntrada?.nombre)}
