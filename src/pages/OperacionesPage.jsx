@@ -14,6 +14,8 @@ const defaultForm = {
   quiebreTendenciaEntrada: true,
   timeframeImbalanceEntrada: '',
   descripcion: '',
+  numeroImbalances: '',
+  imbalanceOperado: '',
   pipsStopLoss: '',
   pipsProfit: '',
   riesgoPorcentaje: '',
@@ -66,6 +68,8 @@ const defaultFilters = {
   timeframeLiquidez: '',
   quiebreTendenciaEntrada: '',
   timeframeImbalanceEntrada: '',
+  numeroImbalances: '',
+  imbalanceOperado: '',
   reliquida: '',
   objetivoPrecio: '',
   timeframeObjetivo: '',
@@ -205,7 +209,25 @@ function OperacionesPage() {
         }
       }
 
-      const payload = { ...form, imagenUrl: imageUrl, imagenPublicId: imagePublicId, operacionTomada: Boolean(form.operacionTomada), liquidaUltimaVela2h: Boolean(form.liquidaUltimaVela2h), velaEnvolvente: Boolean(form.velaEnvolvente), alcanzaTarget: form.alcanzaTarget === '' ? null : form.alcanzaTarget === 'true', pipsStopLoss: Number(form.pipsStopLoss), pipsProfit: Number(form.pipsProfit), riesgoPorcentaje: Number(form.riesgoPorcentaje), profitPorcentaje: Number(form.profitPorcentaje), pipsReliquidacion: Number(form.pipsReliquidacion), ajusteStopLossPips: Number(form.ajusteStopLossPips), pipsObjetivo: Number(form.pipsObjetivo), porcentajeObjetivo: Number(form.porcentajeObjetivo) };
+      const payload = {
+        ...form,
+        imagenUrl: imageUrl,
+        imagenPublicId: imagePublicId,
+        operacionTomada: Boolean(form.operacionTomada),
+        liquidaUltimaVela2h: Boolean(form.liquidaUltimaVela2h),
+        velaEnvolvente: Boolean(form.velaEnvolvente),
+        alcanzaTarget: form.alcanzaTarget === '' ? null : form.alcanzaTarget === 'true',
+        numeroImbalances: form.numeroImbalances === '' ? null : Number(form.numeroImbalances),
+        imbalanceOperado: form.imbalanceOperado === '' ? null : Number(form.imbalanceOperado),
+        pipsStopLoss: Number(form.pipsStopLoss),
+        pipsProfit: Number(form.pipsProfit),
+        riesgoPorcentaje: Number(form.riesgoPorcentaje),
+        profitPorcentaje: Number(form.profitPorcentaje),
+        pipsReliquidacion: Number(form.pipsReliquidacion),
+        ajusteStopLossPips: Number(form.ajusteStopLossPips),
+        pipsObjetivo: Number(form.pipsObjetivo),
+        porcentajeObjetivo: Number(form.porcentajeObjetivo)
+      };
       if (editingId) {
         await api.put(`/operaciones/${editingId}`, payload);
       } else {
@@ -257,6 +279,8 @@ function OperacionesPage() {
       quiebreTendenciaEntrada: Boolean(op.quiebreTendenciaEntrada),
       timeframeImbalanceEntrada: op.timeframeImbalanceEntrada?._id || op.timeframeImbalanceEntrada || '',
       descripcion: op.descripcion || '',
+      numeroImbalances: op.numeroImbalances ?? '',
+      imbalanceOperado: op.imbalanceOperado ?? '',
       pipsStopLoss: op.pipsStopLoss || '',
       pipsProfit: op.pipsProfit || '',
       riesgoPorcentaje: op.riesgoPorcentaje || '',
@@ -313,6 +337,12 @@ function OperacionesPage() {
       if (filters.timeframeLiquidez && String(op.timeframeLiquidez?._id || op.timeframeLiquidez) !== String(filters.timeframeLiquidez)) return false;
       if (filters.quiebreTendenciaEntrada !== '' && String(op.quiebreTendenciaEntrada) !== filters.quiebreTendenciaEntrada) return false;
       if (filters.timeframeImbalanceEntrada && String(op.timeframeImbalanceEntrada?._id || op.timeframeImbalanceEntrada) !== String(filters.timeframeImbalanceEntrada)) return false;
+      if (filters.numeroImbalances === 'sin-definir') {
+        if (op.numeroImbalances !== undefined && op.numeroImbalances !== null && op.numeroImbalances !== '') return false;
+      } else if (filters.numeroImbalances !== '' && String(op.numeroImbalances) !== String(filters.numeroImbalances)) return false;
+      if (filters.imbalanceOperado === 'sin-definir') {
+        if (op.imbalanceOperado !== undefined && op.imbalanceOperado !== null && op.imbalanceOperado !== '') return false;
+      } else if (filters.imbalanceOperado !== '' && String(op.imbalanceOperado) !== String(filters.imbalanceOperado)) return false;
       if (filters.reliquida !== '' && String(op.reliquida) !== filters.reliquida) return false;
       if (filters.objetivoPrecio && op.objetivoPrecio !== filters.objetivoPrecio) return false;
       if (filters.timeframeObjetivo && String(op.timeframeObjetivo?._id || op.timeframeObjetivo) !== String(filters.timeframeObjetivo)) return false;
@@ -414,6 +444,22 @@ function OperacionesPage() {
                   <label>Timeframe imbalance entrada<select name="timeframeImbalanceEntrada" value={form.timeframeImbalanceEntrada} onChange={handleChange} required><option value="">Selecciona</option>{timeframes.map((t) => <option key={t._id} value={t._id}>{t.nombre}</option>)}</select></label>
                 </div>
                 <label>Descripción<textarea name="descripcion" value={form.descripcion} onChange={handleChange} required /></label>
+                <label>Número de imbalances<select name="numeroImbalances" value={form.numeroImbalances} onChange={handleChange}>
+                  <option value="">Sin definir</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                </select></label>
+                <label>Imbalance operado<select name="imbalanceOperado" value={form.imbalanceOperado} onChange={handleChange}>
+                  <option value="">Sin definir</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                </select></label>
                 <label>Pips stop loss<input name="pipsStopLoss" type="number" step="0.1" value={form.pipsStopLoss} onChange={handleChange} required /></label>
                 <label>Pips profit<input name="pipsProfit" type="number" step="0.1" value={form.pipsProfit} onChange={handleChange} required /></label>
                 <label>Riesgo %<input name="riesgoPorcentaje" type="number" step="0.1" value={form.riesgoPorcentaje} onChange={handleChange} required /></label>
@@ -505,6 +551,8 @@ function OperacionesPage() {
             <label>Timeframe liquidez<select name="timeframeLiquidez" value={filters.timeframeLiquidez} onChange={handleFilterChange}><option value="">Todos</option>{timeframes.map((t) => <option key={t._id} value={t._id}>{t.nombre}</option>)}</select></label>
             <label>Quiebre tendencia entrada<select name="quiebreTendenciaEntrada" value={filters.quiebreTendenciaEntrada} onChange={handleFilterChange}><option value="">Todos</option><option value="true">Sí</option><option value="false">No</option></select></label>
             <label>TF imbalance entrada<select name="timeframeImbalanceEntrada" value={filters.timeframeImbalanceEntrada} onChange={handleFilterChange}><option value="">Todos</option>{timeframes.map((t) => <option key={t._id} value={t._id}>{t.nombre}</option>)}</select></label>
+            <label>Número imbalances<select name="numeroImbalances" value={filters.numeroImbalances} onChange={handleFilterChange}><option value="">Todos</option><option value="sin-definir">Sin definir</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+            <label>Imbalance operado<select name="imbalanceOperado" value={filters.imbalanceOperado} onChange={handleFilterChange}><option value="">Todos</option><option value="sin-definir">Sin definir</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
             <label>Reliquida<select name="reliquida" value={filters.reliquida} onChange={handleFilterChange}><option value="">Todos</option><option value="true">Sí</option><option value="false">No</option></select></label>
             <label>Objetivo precio<select name="objetivoPrecio" value={filters.objetivoPrecio} onChange={handleFilterChange}><option value="">Todos</option><option value="imbalance">Imbalance</option><option value="minimo">Mínimo</option><option value="maximo">Máximo</option></select></label>
             <label>Timeframe objetivo<select name="timeframeObjetivo" value={filters.timeframeObjetivo} onChange={handleFilterChange}><option value="">Todos</option>{timeframes.map((t) => <option key={t._id} value={t._id}>{t.nombre}</option>)}</select></label>

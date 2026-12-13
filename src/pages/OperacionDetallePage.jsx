@@ -39,6 +39,8 @@ function OperacionDetallePage() {
         {renderField('Timeframe liquidez', operacion.timeframeLiquidez?.nombre)}
         {renderField('Quiebre tendencia entrada', operacion.quiebreTendenciaEntrada)}
         {renderField('Timeframe imbalance entrada', operacion.timeframeImbalanceEntrada?.nombre)}
+        {renderField('Número de imbalances', operacion.numeroImbalances)}
+        {renderField('Imbalance operado', operacion.imbalanceOperado)}
         {renderField('Descripción', operacion.descripcion)}
         {renderField('Pips stop loss', operacion.pipsStopLoss)}
         {renderField('Pips profit', operacion.pipsProfit)}
